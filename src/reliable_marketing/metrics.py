@@ -50,11 +50,16 @@ def calibration_bins(y_true, score, sample_weight=None, n_bins: int = 10) -> pd.
     # Include 1.0 in the final bin.
     bin_id = np.minimum(np.searchsorted(edges, s, side="right") - 1, n_bins - 1)
     bin_id = np.maximum(bin_id, 0)
+    if y.shape != s.shape or w.shape != s.shape:
+        raise ValueError("Labels, scores and weights must have the same shape")
+    # A stable grouping preserves the reduction order within each calibration bin.
+    order = np.argsort(bin_id, kind="stable")
+    offsets = np.r_[0, np.cumsum(np.bincount(bin_id, minlength=n_bins))]
     rows = []
     total_w = w.sum()
     for b in range(n_bins):
-        mask = bin_id == b
-        if not np.any(mask):
+        lo, hi = offsets[b:b + 2]
+        if lo == hi:
             rows.append(
                 {
                     "bin": b,
@@ -68,15 +73,17 @@ def calibration_bins(y_true, score, sample_weight=None, n_bins: int = 10) -> pd.
                 }
             )
             continue
-        bw = w[mask].sum()
-        avg_pred = float(np.average(s[mask], weights=w[mask]))
-        obs = float(np.average(y[mask], weights=w[mask]))
+        indices = order[lo:hi]
+        weights = w[indices]
+        bw = weights.sum()
+        avg_pred = float(np.average(s[indices], weights=weights))
+        obs = float(np.average(y[indices], weights=weights))
         rows.append(
             {
                 "bin": b,
                 "score_min": edges[b],
                 "score_max": edges[b + 1],
-                "n": int(mask.sum()),
+                "n": int(hi - lo),
                 "weight_share": float(bw / total_w) if total_w else 0.0,
                 "avg_predicted_score": avg_pred,
                 "observed_positive_rate": obs,
@@ -92,20 +99,26 @@ def expected_calibration_error(y_true, score, sample_weight=None, n_bins: int = 
     return float((bins.loc[valid, "weight_share"] * bins.loc[valid, "abs_gap"]).sum())
 
 
-def topk_metrics(y_true, score, sample_weight, pct: float):
+def _topk_at_cutoffs(y_true, score, sample_weight, cutoffs):
     y = np.asarray(y_true)
-    s = np.asarray(score)
     w = np.asarray(sample_weight, dtype=float)
-    k = max(1, int(np.ceil(len(y) * pct)))
-    idx = np.argsort(-s)[:k]
-    tp_w = (w[idx] * y[idx]).sum()
-    pred_w = w[idx].sum()
+    order = np.argsort(-np.asarray(score))
     pos_w = (w * y).sum()
     base_rate = pos_w / w.sum()
-    precision = tp_w / pred_w if pred_w > 0 else 0.0
-    recall = tp_w / pos_w if pos_w > 0 else 0.0
-    lift = precision / base_rate if base_rate > 0 else 0.0
-    return precision, recall, lift
+    for pct in cutoffs:
+        k = max(1, int(np.ceil(len(y) * pct)))
+        idx = order[:k]
+        weights = w[idx]
+        tp_w = (weights * y[idx]).sum()
+        pred_w = weights.sum()
+        precision = tp_w / pred_w if pred_w > 0 else 0.0
+        recall = tp_w / pos_w if pos_w > 0 else 0.0
+        lift = precision / base_rate if base_rate > 0 else 0.0
+        yield precision, recall, lift
+
+
+def topk_metrics(y_true, score, sample_weight, pct: float):
+    return next(_topk_at_cutoffs(y_true, score, sample_weight, (pct,)))
 
 
 def evaluate_binary_scores(name, y_cal, p_cal, w_cal, y_test, p_test, w_test):
@@ -125,8 +138,9 @@ def evaluate_binary_scores(name, y_cal, p_cal, w_cal, y_test, p_test, w_test):
         "LogLoss_w": log_loss(y_test, clipped, sample_weight=w_test),
         "ECE10_w": expected_calibration_error(y_test, p_test, sample_weight=w_test, n_bins=10),
     }
-    for pct in [0.01, 0.05, 0.10, 0.20]:
-        precision, recall, lift = topk_metrics(y_test, p_test, w_test, pct)
+    cutoffs = (0.01, 0.05, 0.10, 0.20)
+    metrics = _topk_at_cutoffs(y_test, p_test, w_test, cutoffs)
+    for pct, (precision, recall, lift) in zip(cutoffs, metrics):
         label = int(pct * 100)
         row[f"Precision@Top{label}_w"] = precision
         row[f"Recall@Top{label}_w"] = recall
