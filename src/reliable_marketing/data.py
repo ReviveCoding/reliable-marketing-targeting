@@ -35,7 +35,8 @@ def resolve_data_dir(data_zip: str | Path | None = None, data_dir: str | Path | 
 
 def load_census_income(data_dir: str | Path) -> Tuple[pd.DataFrame, pd.Series, pd.Series]:
     data_dir = Path(data_dir)
-    columns = [line.strip() for line in open(data_dir / "census-bureau.columns", encoding="utf-8")]
+    with (data_dir / "census-bureau.columns").open(encoding="utf-8") as schema:
+        columns = [line.strip() for line in schema]
     df = pd.read_csv(data_dir / "census-bureau.data", header=None, names=columns, skipinitialspace=True)
     for col in df.select_dtypes(include="object").columns:
         df[col] = df[col].astype(str).str.strip()
