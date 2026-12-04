@@ -56,7 +56,9 @@ def apply_calibrator(calibrator, raw, mode: str) -> np.ndarray:
     raise ValueError(f"Unknown calibration mode: {mode}")
 
 
-def score_bundle(model_key: str, X: pd.DataFrame, artifact_dir: Path) -> tuple[np.ndarray, np.ndarray]:
+def score_bundle(
+    model_key: str, X: pd.DataFrame, artifact_dir: Path, *, logistic_features: pd.DataFrame | None = None
+) -> tuple[np.ndarray, np.ndarray]:
     cfg = MODEL_CONFIG[model_key]
     bundle = joblib.load(artifact_dir.joinpath(*cfg["path"]))
 
@@ -77,7 +79,8 @@ def score_bundle(model_key: str, X: pd.DataFrame, artifact_dir: Path) -> tuple[n
         return raw, calibrated
 
     if model_key in {"logistic_classweighted", "logistic_population"}:
-        xt = apply_rare_category_maps(build_pht_features(X), bundle["rare_maps"])
+        features = build_pht_features(X) if logistic_features is None else logistic_features
+        xt = apply_rare_category_maps(features, bundle["rare_maps"])
         xmat = bundle["preprocessor"].transform(xt)
         raw = bundle["logistic_model"].predict_proba(xmat)[:, 1]
         calibrated = apply_calibrator(bundle["sigmoid_calibrator"], raw, "logit")
@@ -175,9 +178,12 @@ def run(args: argparse.Namespace) -> pd.DataFrame:
     rows = []
     all_bins = []
     all_confusions = []
+    logistic_features = None
+    if any(key in {"logistic_classweighted", "logistic_population"} for key in requested):
+        logistic_features = build_pht_features(X_eval)
     for key in requested:
         print(f"Recomputing held-out metrics for {key}...", flush=True)
-        _, score = score_bundle(key, X_eval, artifact_dir)
+        _, score = score_bundle(key, X_eval, artifact_dir, logistic_features=logistic_features)
         row = evaluate_binary_scores(
             MODEL_CONFIG[key]["display_name"],
             y_eval.iloc[cal_pos],
