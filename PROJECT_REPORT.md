@@ -39,12 +39,17 @@ Four model routes were retained because they serve different review purposes. Th
 | Class-weighted logistic regression | Interpretable benchmark | Transparent linear benchmark with additional emphasis on the rare positive class | Use for coefficient-level review and sensitivity comparison |
 | Population-weighted logistic regression | Transparent baseline | Simple weighted benchmark aligned with the provided sample/population weight | Use as the most transparent baseline for sanity checking |
 
+> The supplementary trapezoidal PR-AUC values and their target checks in the
+> archived CSVs and PDF are withdrawn. They reordered points with equal recall.
+> Run `python scripts/evaluate_from_artifacts.py --data-zip data/TakeHomeProject.zip`
+> with the original archive to regenerate corrected values. AP is unaffected.
+
 | Model route | AP | PR-AUC | ROC-AUC | F1 | Brier | ECE10 | Top5 precision | Top5 lift |
 |:--|--:|--:|--:|--:|--:|--:|--:|:--|
-| Practical LightGBM | 0.6953 | 0.6952 | 0.9550 | 0.6341 | 0.0327 | 0.0024 | 0.6995 | 10.83x |
-| Monotonic LightGBM | 0.6869 | 0.6868 | 0.9537 | 0.6258 | 0.0339 | 0.0060 | 0.6864 | 10.63x |
-| Class-weighted LR | 0.6143 | 0.6145 | 0.9450 | 0.5792 | 0.0369 | 0.0044 | 0.6267 | 9.71x |
-| Population-weighted LR | 0.6237 | 0.6236 | 0.9458 | 0.5757 | 0.0365 | 0.0035 | 0.6362 | 9.85x |
+| Practical LightGBM | 0.6953 | pending | 0.9550 | 0.6341 | 0.0327 | 0.0024 | 0.6995 | 10.83x |
+| Monotonic LightGBM | 0.6869 | pending | 0.9537 | 0.6258 | 0.0339 | 0.0060 | 0.6864 | 10.63x |
+| Class-weighted LR | 0.6143 | pending | 0.9450 | 0.5792 | 0.0369 | 0.0044 | 0.6267 | 9.71x |
+| Population-weighted LR | 0.6237 | pending | 0.9458 | 0.5757 | 0.0365 | 0.0035 | 0.6362 | 9.85x |
 
 The final recommended model is **Practical LightGBM (REFERENCE_practical_LightGBM)** because it provides the strongest overall combination of ranking quality, probability quality, and top-of-list marketing lift. Its training recipe uses a LightGBM classifier with 500 estimators, learning rate 0.035, positive-class weighting with power 0.35, population weights, and sigmoid calibration on a separate calibration split. The most important practical model signals are exported in `outputs/tables/practical_lgbm_feature_importance.csv` and `outputs/figures/practical_lgbm_feature_importance_top20.png`; the top drivers are weeks worked, investment signal, detailed occupation, age, education interactions, capital-income variables, and other demographic/employment variables. Because some demographic variables can raise privacy or fairness considerations, the client should confirm whether these variables are permitted for marketing use and may optionally run a sensitivity version excluding restricted demographic fields. The monotonic LightGBM model is retained as a business-constrained challenger. The logistic regression models are retained as transparent baselines for coefficient-level review.
 

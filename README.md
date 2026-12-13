@@ -20,12 +20,17 @@ This package contains a concise client-facing retail marketing solution for clas
 
 The table below is recomputed from the submitted artifacts on the held-out test split.
 
+> The supplementary trapezoidal PR-AUC values and their target checks in the
+> archived CSVs and PDF are withdrawn. They reordered points with equal recall.
+> Run `python scripts/evaluate_from_artifacts.py --data-zip data/TakeHomeProject.zip`
+> with the original archive to regenerate corrected values. AP is unaffected.
+
 | Model | AP | PR-AUC trapz | ROC-AUC | F1 | Brier | ECE10 | Precision@Top5 | Lift@Top5 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `REFERENCE_practical_LightGBM` | 0.6953 | 0.6952 | 0.9550 | 0.6341 | 0.0327 | 0.0024 | 0.6995 | 10.83x |
-| `Monotonic_constrained_LightGBM` | 0.6869 | 0.6868 | 0.9537 | 0.6258 | 0.0339 | 0.0060 | 0.6864 | 10.63x |
-| `LR_L2_classpow035_C1` | 0.6143 | 0.6145 | 0.9450 | 0.5792 | 0.0369 | 0.0044 | 0.6267 | 9.71x |
-| `LR_L2_population_C1` | 0.6237 | 0.6236 | 0.9458 | 0.5757 | 0.0365 | 0.0035 | 0.6362 | 9.85x |
+| `REFERENCE_practical_LightGBM` | 0.6953 | pending | 0.9550 | 0.6341 | 0.0327 | 0.0024 | 0.6995 | 10.83x |
+| `Monotonic_constrained_LightGBM` | 0.6869 | pending | 0.9537 | 0.6258 | 0.0339 | 0.0060 | 0.6864 | 10.63x |
+| `LR_L2_classpow035_C1` | 0.6143 | pending | 0.9450 | 0.5792 | 0.0369 | 0.0044 | 0.6267 | 9.71x |
+| `LR_L2_population_C1` | 0.6237 | pending | 0.9458 | 0.5757 | 0.0365 | 0.0035 | 0.6362 | 9.85x |
 
 AP is the primary precision-recall summary metric. `PR_AUC_trapz_w` is included as a supplementary PR-AUC calculation for reviewer convenience.
 

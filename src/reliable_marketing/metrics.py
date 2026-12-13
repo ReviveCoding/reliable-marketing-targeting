@@ -38,8 +38,8 @@ def pr_auc_trapezoid(y_true, score, sample_weight=None) -> float:
     supplementary metric is included because some reviewers use PR-AUC wording.
     """
     precision, recall, _ = precision_recall_curve(y_true, score, sample_weight=sample_weight)
-    order = np.argsort(recall)
-    return float(auc(recall[order], precision[order]))
+    # Recall is already nonincreasing. Preserve the threshold order at vertical steps.
+    return float(auc(recall, precision))
 
 
 def calibration_bins(y_true, score, sample_weight=None, n_bins: int = 10) -> pd.DataFrame:
