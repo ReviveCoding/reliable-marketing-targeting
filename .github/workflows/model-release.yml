@@ -1,0 +1,24 @@
+name: Publish verified model
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/model-release.yml]
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'ReviveCoding/reliable-marketing-targeting' && github.event.created == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - name: Check model identity and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "d009ab5b1b620d8cc3bd2ef86fa59b2a7e293c80488b5fff7e877509f516771f  artifacts/practical/final_practical_model_bundle.joblib" | sha256sum -c -
+          echo "d009ab5b1b620d8cc3bd2ef86fa59b2a7e293c80488b5fff7e877509f516771f  final_practical_model_bundle.joblib" > SHA256SUMS
+          gh release create practical-v1 artifacts/practical/final_practical_model_bundle.joblib SHA256SUMS  --target "$GITHUB_SHA" --title "Calibrated LightGBM for Census Income" --notes-file RELEASE_NOTES.md

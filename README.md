@@ -4,6 +4,8 @@ Recommended default model: **`practical` = `REFERENCE_practical_LightGBM`**.
 
 This package contains a concise client-facing retail marketing solution for classifying likely $50K+ individuals and converting calibrated model scores into actionable marketing segments. The final submission is organized around one recommended model, one constrained challenger, two transparent benchmarks, score-tier profile segmentation, and reproducible evaluation from saved artifacts.
 
+[Inference and evaluation](WEIGHTS.md) · [Final model](artifacts/practical/final_practical_model_bundle.joblib) · [Releases](https://github.com/ReviveCoding/reliable-marketing-targeting/releases)
+
 ## Recommended review order
 
 1. `Project_Report.pdf` or `Project_Report.docx` - concise client-facing report formatted for page-limited review.
